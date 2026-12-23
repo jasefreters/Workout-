@@ -30,3 +30,7 @@ Built-in exercises live in `exercises.js`, the how-to text in `guide.js`, and th
 ## Credits
 
 The muscle map outlines (`bodymap-data.js`) come from [MuscleMap](https://github.com/melihcolpan/MuscleMap) by Melih Colpan, used under the MIT License (included in that file), as converted to JSON by [openGym](https://github.com/DuarteSantos8/openGym).
+
+## Tests
+
+`node --test tests/*.test.js` checks records, suggested weights, saving and importing (Node 22 and Playwright with Chromium).

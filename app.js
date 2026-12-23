@@ -1,7 +1,7 @@
 // Garage Gym — workout tracker. All data is stored in this browser (localStorage).
 
 const STORE_KEY = "garage-gym-v1";
-const APP_VERSION = "14"; // keep in step with the ?v= tags in index.html
+const APP_VERSION = "15"; // keep in step with the ?v= tags in index.html
 const app = document.getElementById("app");
 const personSelect = document.getElementById("person");
 
@@ -20,10 +20,14 @@ const keyOf = (exId) => (getEx(exId) && getEx(exId).sameAs) || exId;
 // New fields only ever get added with defaults here, so older saved data keeps loading.
 function load() {
   const base = { people: ["Me"], person: "Me", sessions: [], picks: {}, active: null, custom: [], body: {}, goals: {}, rehabOn: {} };
+  let raw = null;
   try {
-    const s = JSON.parse(localStorage.getItem(STORE_KEY));
+    raw = localStorage.getItem(STORE_KEY);
+    const s = JSON.parse(raw);
     if (s && Array.isArray(s.people)) return { ...base, ...s };
   } catch (e) { /* fall through */ }
+  // The app starts fresh and will save over STORE_KEY, so keep what couldn't be read: it may be repairable.
+  try { if (raw) localStorage.setItem(STORE_KEY + ":unreadable", raw); } catch (e) { /* storage full or blocked */ }
   return base;
 }
 let state = load();
@@ -1082,7 +1086,7 @@ function importData(file) {
   reader.onload = () => {
     try {
       const data = JSON.parse(reader.result);
-      if (!Array.isArray(data.people) || !Array.isArray(data.sessions)) throw new Error("bad file");
+      if (!Array.isArray(data.people) || !data.people.length || !Array.isArray(data.sessions) || !data.sessions.every((s) => s && typeof s.date === "string" && Array.isArray(s.entries))) throw new Error("bad file");
       if (!confirm(`Replace everything on this device with the backup (${data.sessions.length} workouts)?`)) return;
       state = { picks: {}, active: null, custom: [], body: {}, goals: {}, rehabOn: {}, ...data };
       save(); render();
