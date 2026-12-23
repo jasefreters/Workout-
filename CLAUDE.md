@@ -2,7 +2,7 @@
 
 Workout tracker used on a phone. Static, no build step. `README.md` lists the features.
 
-- **The live site is built from the branch `ccr-5dc7d25b-nesliq`, not `main`.** `main` is older. Start new work from the live branch until they're merged.
+- **`main` is the real one.** Work from it. Until Jason switches GitHub Pages to `main` (Settings, Pages, Branch), the live site is still built from `ccr-5dc7d25b-nesliq`, so push the same commit to both.
 - **Ask first.** Anything that changes how the site looks or works is shown to Jason as a plain before-and-after, and waits for a yes. Tests, notes and fixes nobody sees can go ahead.
 - Australian spelling. Plain words, no Oxford comma.
 - This repository and its website are public: no student information, passwords or private details.

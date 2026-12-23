@@ -1,7 +1,7 @@
 // Garage Gym — workout tracker. All data is stored in this browser (localStorage).
 
 const STORE_KEY = "garage-gym-v1";
-const APP_VERSION = "15"; // keep in step with the ?v= tags in index.html
+const APP_VERSION = "16"; // keep in step with the ?v= tags in index.html
 const app = document.getElementById("app");
 const personSelect = document.getElementById("person");
 
@@ -39,6 +39,17 @@ Object.entries(state.picks).forEach(([k, list]) => {
   state.picks[k] = list.filter((id) => id !== "rehab-hip-flexor" && id !== "rehab-hip-hike").concat("rehab-hip-wall");
   save();
 });
+// Asks for a backup once it's been 30 days since the last one, "Not now", or (if neither) the first workout.
+const BACKUP_KEY = STORE_KEY + ":backup-asked";
+function backupDue(now = Date.now()) {
+  let since = 0;
+  try { since = Number(localStorage.getItem(BACKUP_KEY)) || 0; } catch (e) { return false; }
+  if (!since && state.sessions.length) since = Math.min(...state.sessions.map((s) => new Date(s.date + "T12:00").getTime() || now));
+  return state.sessions.length > 0 && now - since >= 30 * 86400000;
+}
+function backupAsked() {
+  try { localStorage.setItem(BACKUP_KEY, String(Date.now())); } catch (e) { /* storage full or blocked */ }
+}
 function save() {
   try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
   catch (e) { alert("Couldn't save — storage may be full or blocked."); }
@@ -211,6 +222,12 @@ function viewHome() {
         <div class="day">${active.editingId ? "Editing" : "In progress"}</div>
         <div class="title">${esc(dayById(active.dayId).title)}</div>
         <div class="muted small">Tap to carry on</div></a>` : ""}
+    ${!active && backupDue() ? `<div class="card stack">
+        <div>You haven't backed up for a month. Your workouts are saved only on this phone.</div>
+        <div class="row">
+          <button class="btn grow" data-action="export">Export backup</button>
+          <button class="btn grow" data-action="backup-later">Not now</button>
+        </div></div>` : ""}
     ${DAYS.map((d) => `
       <a class="card day-card ${d.id === next ? "next" : ""}" href="#/day/${d.id}">
         <div class="day-row">
@@ -1026,7 +1043,8 @@ document.addEventListener("click", (ev) => {
     save(); render();
   } else if (a === "bw-del") {
     if (confirm("Delete this weigh-in?")) { state.body[state.person] = (state.body[state.person] || []).filter((b) => b.id !== t.dataset.id); save(); render(); }
-  } else if (a === "export") exportData();
+  } else if (a === "export") { exportData(); backupAsked(); render(); }
+  else if (a === "backup-later") { backupAsked(); render(); }
   else if (a === "info") openInfo(t.dataset.ex);
   else if (a === "close") closeSheet();
   else if (a === "custom-new") openCustomForm(t.dataset.day);
@@ -1089,7 +1107,7 @@ function importData(file) {
       if (!Array.isArray(data.people) || !data.people.length || !Array.isArray(data.sessions) || !data.sessions.every((s) => s && typeof s.date === "string" && Array.isArray(s.entries))) throw new Error("bad file");
       if (!confirm(`Replace everything on this device with the backup (${data.sessions.length} workouts)?`)) return;
       state = { picks: {}, active: null, custom: [], body: {}, goals: {}, rehabOn: {}, ...data };
-      save(); render();
+      save(); backupAsked(); render();
     } catch (e) { alert("That doesn't look like a Garage Gym backup file."); }
   };
   reader.readAsText(file);

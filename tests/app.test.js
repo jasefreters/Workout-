@@ -74,3 +74,21 @@ test('the version number matches the file tags, so phones pick up updates', asyn
   const page = await open();
   assert.deepStrictEqual(await page.evaluate(() => [...document.scripts].map((s) => s.src.split('v=')[1]).filter((v) => v !== APP_VERSION)), []);
 });
+
+test('a backup is suggested after 30 days, never during a workout, and "Not now" puts it off', async () => {
+  const page = await open();
+  const ask = () => page.locator('[data-action="backup-later"]').count();
+  assert.strictEqual(await ask(), 0, 'someone new is not asked');
+  await page.evaluate(() => { state.sessions = [{ id: 'a', person: state.person, dayId: DAYS[0].id, date: new Date(Date.now() - 40 * 86400000).toISOString().slice(0, 10), entries: [] }]; save(); render(); });
+  assert.strictEqual(await ask(), 1);
+  await page.evaluate(() => { state.active = { person: state.person, dayId: DAYS[0].id, date: today(), entries: [] }; render(); });
+  assert.strictEqual(await ask(), 0);
+  await page.evaluate(() => { state.active = null; render(); });
+  await page.click('[data-action="backup-later"]');
+  assert.strictEqual(await ask(), 0);
+  await page.evaluate(() => { localStorage.setItem(BACKUP_KEY, String(Date.now() - 31 * 86400000)); render(); });
+  assert.strictEqual(await ask(), 1);
+  await Promise.all([page.waitForEvent('download'), page.locator('[data-action="export"]').first().click()]);
+  assert.strictEqual(await ask(), 0);
+  assert.deepStrictEqual(page.errors, []);
+});
